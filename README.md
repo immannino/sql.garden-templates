@@ -2,7 +2,7 @@
 
 Ready-made canvases for [sql.garden](https://github.com/immannino/sql.garden): queries, charts, notes, exercises and their data.
 
-To open one, download this repository and use **File → Open Template Folder…** on a folder in [`templates/`](templates). A template opens with file and network access off.
+In sql.garden 0.5.0 or later, choose **File → Open Sample… → Community**. You can also download this repository and use **File → Open Template Folder…** on a folder in [`templates/`](templates). A template opens with file and network access off.
 
 | Template | What it shows |
 |---|---|
