@@ -16,7 +16,7 @@ concurrency:
 
 jobs:
   publish:
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-26.04 # the v0.5.0 tool needs this glibc
     environment:
       name: github-pages
       url: ${{ steps.deploy.outputs.page_url }}
