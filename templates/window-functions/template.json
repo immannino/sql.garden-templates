@@ -1,0 +1,11 @@
+{
+  "version": 1,
+  "title": "Window functions",
+  "description": "Three exercises: running totals, ranking within a group and change from last month.",
+  "tags": [
+    "learning",
+    "sql"
+  ],
+  "author": "sql.garden",
+  "license": "CC0-1.0"
+}

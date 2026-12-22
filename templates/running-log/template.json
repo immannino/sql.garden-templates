@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "title": "Running log",
+  "description": "A year of training: weekly distance, pace by run type and longest runs.",
+  "tags": [
+    "fitness",
+    "running",
+    "personal"
+  ],
+  "author": "sql.garden",
+  "license": "CC0-1.0"
+}

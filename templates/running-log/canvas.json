@@ -1,0 +1,85 @@
+{
+  "tables": [
+    {
+      "file": "runs.csv",
+      "name": "runs",
+      "nodeId": "t_runs",
+      "x": 840,
+      "y": 380
+    }
+  ],
+  "nodes": [
+    {
+      "type": "markdown",
+      "nodeId": "intro",
+      "name": "intro",
+      "content": "# Running log\n\nA made-up year of training, one row per run.\n\nSave this as a workspace and import your own export with the same columns.",
+      "x": 0,
+      "y": 0,
+      "width": 340,
+      "height": 200,
+      "hasPosition": true
+    },
+    {
+      "type": "query",
+      "nodeId": "weekly",
+      "name": "Weekly distance",
+      "sql": "SELECT date_trunc('week', run_date)::DATE AS week,\n       round(sum(distance_km), 1) AS km\nFROM runs\nGROUP BY week\nORDER BY week",
+      "x": 0,
+      "y": 280,
+      "hasPosition": true
+    },
+    {
+      "type": "chart",
+      "nodeId": "weekly_chart",
+      "name": "Kilometres per week",
+      "sourceId": "weekly",
+      "chartType": "lineY",
+      "xColumn": "week",
+      "yColumn": "km",
+      "x": 420,
+      "y": 280,
+      "hasPosition": true
+    },
+    {
+      "type": "query",
+      "nodeId": "pace",
+      "name": "Pace by month",
+      "sql": "SELECT date_trunc('month', run_date)::DATE AS month, kind,\n       round(sum(minutes) / sum(distance_km), 2) AS min_per_km\nFROM runs\nGROUP BY month, kind\nORDER BY month, kind",
+      "x": 0,
+      "y": 660,
+      "hasPosition": true
+    },
+    {
+      "type": "chart",
+      "nodeId": "pace_chart",
+      "name": "Minutes per km",
+      "sourceId": "pace",
+      "chartType": "lineY",
+      "xColumn": "month",
+      "yColumn": "min_per_km",
+      "x": 420,
+      "y": 660,
+      "colorColumn": "kind",
+      "hasPosition": true
+    },
+    {
+      "type": "query",
+      "nodeId": "longest",
+      "name": "Ten longest runs",
+      "sql": "SELECT run_date, kind, distance_km, round(minutes / distance_km, 2) AS min_per_km\nFROM runs\nORDER BY distance_km DESC, run_date\nLIMIT 10",
+      "x": 0,
+      "y": 1040,
+      "hasPosition": true
+    },
+    {
+      "type": "test",
+      "nodeId": "sane",
+      "name": "No impossible runs",
+      "sql": "SELECT * FROM runs\nWHERE distance_km <= 0 OR minutes / distance_km NOT BETWEEN 2.5 AND 15",
+      "x": 840,
+      "y": 0,
+      "hasPosition": true
+    }
+  ]
+}

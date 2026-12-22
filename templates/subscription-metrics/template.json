@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "title": "Subscription metrics",
+  "description": "Monthly recurring revenue, churn and plan mix for a small software business.",
+  "tags": [
+    "saas",
+    "finance",
+    "metrics"
+  ],
+  "author": "sql.garden",
+  "license": "CC0-1.0"
+}

@@ -1,0 +1,103 @@
+{
+  "tables": [
+    {
+      "file": "customers.csv",
+      "name": "customers",
+      "nodeId": "t_customers",
+      "x": 840,
+      "y": 380
+    },
+    {
+      "file": "invoices.csv",
+      "name": "invoices",
+      "nodeId": "t_invoices",
+      "x": 840,
+      "y": 660
+    }
+  ],
+  "nodes": [
+    {
+      "type": "markdown",
+      "nodeId": "intro",
+      "name": "intro",
+      "content": "# Subscription metrics\n\nTwo years of made-up data: one row per **customer**, and one **invoice** for each month they stayed.\n\nTo use your own, save this as a workspace and import tables with the same columns.",
+      "x": 0,
+      "y": 0,
+      "width": 340,
+      "height": 200,
+      "hasPosition": true
+    },
+    {
+      "type": "query",
+      "nodeId": "mrr",
+      "name": "Monthly recurring revenue",
+      "sql": "SELECT month, sum(amount) AS mrr, count(*) AS customers\nFROM invoices\nGROUP BY month\nORDER BY month",
+      "x": 0,
+      "y": 280,
+      "hasPosition": true
+    },
+    {
+      "type": "chart",
+      "nodeId": "mrr_chart",
+      "name": "MRR over time",
+      "sourceId": "mrr",
+      "chartType": "areaY",
+      "xColumn": "month",
+      "yColumn": "mrr",
+      "x": 420,
+      "y": 280,
+      "hasPosition": true
+    },
+    {
+      "type": "query",
+      "nodeId": "churn",
+      "name": "Churn",
+      "sql": "WITH next AS (\n  SELECT month, customer_id,\n         lead(month) OVER (PARTITION BY customer_id ORDER BY month) AS next_month\n  FROM invoices\n)\nSELECT month,\n       round(100.0 * count(*) FILTER (WHERE next_month IS NULL) / count(*), 1) AS churn_pct\nFROM next\nWHERE month < (SELECT max(month) FROM invoices)\nGROUP BY month\nORDER BY month",
+      "x": 0,
+      "y": 660,
+      "hasPosition": true
+    },
+    {
+      "type": "chart",
+      "nodeId": "churn_chart",
+      "name": "Churn % by month",
+      "sourceId": "churn",
+      "chartType": "lineY",
+      "xColumn": "month",
+      "yColumn": "churn_pct",
+      "x": 420,
+      "y": 660,
+      "hasPosition": true
+    },
+    {
+      "type": "query",
+      "nodeId": "mix",
+      "name": "Revenue by plan",
+      "sql": "SELECT c.plan, sum(i.amount) AS revenue\nFROM invoices i\nJOIN customers c USING (customer_id)\nGROUP BY c.plan\nORDER BY revenue DESC",
+      "x": 0,
+      "y": 1040,
+      "hasPosition": true
+    },
+    {
+      "type": "chart",
+      "nodeId": "mix_chart",
+      "name": "Plan mix",
+      "sourceId": "mix",
+      "chartType": "barY",
+      "xColumn": "plan",
+      "yColumn": "revenue",
+      "x": 420,
+      "y": 1040,
+      "hasPosition": true
+    },
+    {
+      "type": "test",
+      "nodeId": "orphans",
+      "name": "Every invoice has a customer",
+      "sql": "SELECT i.* FROM invoices i\nANTI JOIN customers c USING (customer_id)",
+      "x": 840,
+      "y": 0,
+      "hasPosition": true
+    }
+  ]
+}

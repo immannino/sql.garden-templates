@@ -1,0 +1,53 @@
+name: Publish
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  publish:
+    runs-on: ubuntu-24.04
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v7
+
+      # The checker comes from the app. This is the commit it is built from.
+      - uses: actions/checkout@v7
+        with:
+          repository: immannino/sql.garden
+          ref: 6119d8a255025fface2564ed0bcd13332e671b8f
+          path: .app
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: .app/go.mod
+          cache-dependency-path: .app/go.sum
+
+      - name: Build the checker
+        working-directory: .app
+        run: go build -tags no_duckdb_arrow -o "$RUNNER_TEMP/sqlgarden" ./cmd/sqlgarden
+
+      - name: Check every template
+        run: SQLGARDEN="$RUNNER_TEMP/sqlgarden" scripts/check.sh
+
+      - name: Build the catalog
+        run: python3 -I scripts/build.py dist
+
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+
+      - id: deploy
+        uses: actions/deploy-pages@v5

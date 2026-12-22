@@ -1,0 +1,33 @@
+name: Check
+
+# Runs on submissions, which come from anyone: read-only, no secrets.
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v7
+
+      # The checker comes from the app. This is the commit it is built from.
+      - uses: actions/checkout@v7
+        with:
+          repository: immannino/sql.garden
+          ref: 6119d8a255025fface2564ed0bcd13332e671b8f
+          path: .app
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: .app/go.mod
+          cache-dependency-path: .app/go.sum
+
+      - name: Build the checker
+        working-directory: .app
+        run: go build -tags no_duckdb_arrow -o "$RUNNER_TEMP/sqlgarden" ./cmd/sqlgarden
+
+      - name: Check every template
+        run: SQLGARDEN="$RUNNER_TEMP/sqlgarden" scripts/check.sh

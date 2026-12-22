@@ -1,0 +1,95 @@
+{
+  "tables": [
+    {
+      "file": "sales.csv",
+      "name": "sales",
+      "nodeId": "t_sales",
+      "x": 780,
+      "y": 0
+    }
+  ],
+  "nodes": [
+    {
+      "type": "markdown",
+      "nodeId": "intro",
+      "name": "intro",
+      "content": "# Window functions\n\nA window function looks at other rows without collapsing them into one. Work down the three exercises. They all use the `sales` table.",
+      "x": 0,
+      "y": 0,
+      "width": 720,
+      "height": 140,
+      "hasPosition": true
+    },
+    {
+      "type": "exercise",
+      "nodeId": "running",
+      "name": "1. Running total",
+      "content": "For each **rep**, show `rep`, `month`, `revenue` and `running_total`: their revenue so far this year.",
+      "sql": "SELECT rep, month, revenue\nFROM sales\nORDER BY rep, month",
+      "revealHintsAfter": 2,
+      "successText": "Correct.",
+      "x": 0,
+      "y": 220,
+      "width": 720,
+      "height": 480,
+      "checks": [
+        {
+          "id": "running_c1",
+          "kind": "set_match",
+          "label": "Running total per rep",
+          "feedbackOnFail": "Use sum(revenue) OVER (PARTITION BY \u2026 ORDER BY \u2026).",
+          "referenceSql": "SELECT rep, month, revenue, sum(revenue) OVER (PARTITION BY rep ORDER BY month) AS running_total FROM sales"
+        }
+      ],
+      "nextId": "rank",
+      "hasPosition": true
+    },
+    {
+      "type": "exercise",
+      "nodeId": "rank",
+      "name": "2. Rank within the month",
+      "content": "For each **month**, rank the reps by revenue. Show `month`, `rep`, `revenue` and `place`, where 1 is the highest.",
+      "sql": "SELECT month, rep, revenue\nFROM sales\nORDER BY month",
+      "revealHintsAfter": 2,
+      "successText": "Correct.",
+      "x": 0,
+      "y": 760,
+      "width": 720,
+      "height": 480,
+      "checks": [
+        {
+          "id": "rank_c1",
+          "kind": "set_match",
+          "label": "Rank per month",
+          "feedbackOnFail": "Partition by month and order by revenue, highest first.",
+          "referenceSql": "SELECT month, rep, revenue, rank() OVER (PARTITION BY month ORDER BY revenue DESC) AS place FROM sales"
+        }
+      ],
+      "nextId": "change",
+      "hasPosition": true
+    },
+    {
+      "type": "exercise",
+      "nodeId": "change",
+      "name": "3. Change from last month",
+      "content": "Show `rep`, `month`, `revenue` and `change`: the difference from the same rep\u2019s previous month (empty for January).",
+      "sql": "SELECT rep, month, revenue\nFROM sales\nORDER BY rep, month",
+      "revealHintsAfter": 2,
+      "successText": "Correct.",
+      "x": 0,
+      "y": 1300,
+      "width": 720,
+      "height": 480,
+      "checks": [
+        {
+          "id": "change_c1",
+          "kind": "set_match",
+          "label": "Change from the month before",
+          "feedbackOnFail": "lag(revenue) gives the previous row in the window.",
+          "referenceSql": "SELECT rep, month, revenue, revenue - lag(revenue) OVER (PARTITION BY rep ORDER BY month) AS change FROM sales"
+        }
+      ],
+      "hasPosition": true
+    }
+  ]
+}
