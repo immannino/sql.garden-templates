@@ -1,0 +1,192 @@
+{
+  "tables": [
+    {
+      "file": "postings.csv",
+      "name": "postings",
+      "nodeId": "t_postings",
+      "x": 1840,
+      "y": 0
+    },
+    {
+      "file": "prices.csv",
+      "name": "prices",
+      "nodeId": "t_prices",
+      "x": 1840,
+      "y": 300
+    },
+    {
+      "file": "budget.csv",
+      "name": "budget",
+      "nodeId": "t_budget",
+      "x": 1840,
+      "y": 600
+    },
+    {
+      "file": "assertions.csv",
+      "name": "assertions",
+      "nodeId": "t_assertions",
+      "x": 1840,
+      "y": 900
+    }
+  ],
+  "nodes": [
+    {
+      "type": "markdown",
+      "nodeId": "intro",
+      "name": "intro",
+      "x": 0,
+      "y": 0,
+      "hasPosition": true,
+      "content": "# Plain text accounting\n\nA year of made-up books in the shape [hledger](https://hledger.org) exports: one row per **posting**, and every transaction sums to zero in each commodity. More on the idea at [plaintextaccounting.org](https://plaintextaccounting.org).\n\n**Signs** follow hledger: assets and expenses are positive; liabilities, income and equity are negative.\n\n**Your own books:** save this as a workspace, then import `hledger print -O csv` over `postings`.",
+      "width": 420,
+      "height": 330
+    },
+    {
+      "type": "query",
+      "nodeId": "balance_sheet",
+      "name": "Balance sheet",
+      "x": 460,
+      "y": 0,
+      "hasPosition": true,
+      "sql": "-- Assets and liabilities, with investments at their latest price.\nWITH held AS (\n  SELECT account, commodity, sum(amount) AS units\n  FROM postings\n  WHERE account LIKE 'assets:%' OR account LIKE 'liabilities:%'\n  GROUP BY 1, 2\n),\nlatest AS (\n  SELECT commodity, arg_max(price, date) AS price FROM prices GROUP BY 1\n)\nSELECT split_part(account, ':', 1) AS section, account,\n       round(units * coalesce(price, 1), 2) AS value_usd\nFROM held LEFT JOIN latest USING (commodity)\nORDER BY section, account"
+    },
+    {
+      "type": "query",
+      "nodeId": "net_worth",
+      "name": "Net worth by month",
+      "x": 920,
+      "y": 0,
+      "hasPosition": true,
+      "sql": "WITH months AS (\n  SELECT DISTINCT last_day(date) AS month_end FROM postings\n),\nheld AS (\n  SELECT m.month_end, p.commodity, sum(p.amount) AS units\n  FROM months m JOIN postings p ON p.date <= m.month_end\n  WHERE p.account LIKE 'assets:%' OR p.account LIKE 'liabilities:%'\n  GROUP BY 1, 2\n)\nSELECT month_end,\n       round(sum(units * coalesce(\n         (SELECT arg_max(price, date) FROM prices WHERE commodity = held.commodity AND date <= held.month_end), 1)), 2) AS net_worth\nFROM held\nGROUP BY 1\nORDER BY 1"
+    },
+    {
+      "type": "chart",
+      "nodeId": "net_worth_chart",
+      "name": "Net worth",
+      "x": 1380,
+      "y": 0,
+      "hasPosition": true,
+      "sourceId": "net_worth",
+      "chartType": "areaY",
+      "xColumn": "month_end",
+      "yColumn": "net_worth"
+    },
+    {
+      "type": "query",
+      "nodeId": "income_statement",
+      "name": "Income statement",
+      "x": 0,
+      "y": 420,
+      "hasPosition": true,
+      "sql": "SELECT strftime(date, '%Y-%m') AS month,\n       round(-sum(amount) FILTER (WHERE account LIKE 'income:%'), 2) AS income,\n       round(sum(amount) FILTER (WHERE account LIKE 'expenses:%'), 2) AS expenses,\n       round(-sum(amount), 2) AS net\nFROM postings\nWHERE account LIKE 'income:%' OR account LIKE 'expenses:%'\nGROUP BY 1\nORDER BY 1"
+    },
+    {
+      "type": "chart",
+      "nodeId": "net_chart",
+      "name": "Saved each month",
+      "x": 460,
+      "y": 420,
+      "hasPosition": true,
+      "sourceId": "income_statement",
+      "chartType": "barY",
+      "xColumn": "month",
+      "yColumn": "net"
+    },
+    {
+      "type": "query",
+      "nodeId": "cash_flow",
+      "name": "Cash flow",
+      "x": 920,
+      "y": 420,
+      "hasPosition": true,
+      "sql": "-- What moved in and out of the bank, by where it went.\nWITH bank AS (\n  SELECT txnidx, sum(amount) AS moved\n  FROM postings\n  WHERE account LIKE 'assets:bank:%' AND commodity = 'USD'\n  GROUP BY 1\n),\nother AS (\n  SELECT DISTINCT ON (txnidx) txnidx, account\n  FROM postings\n  WHERE account NOT LIKE 'assets:bank:%' AND commodity = 'USD'\n  ORDER BY txnidx, account\n)\nSELECT account AS counter_account, round(sum(moved), 2) AS net_flow\nFROM bank JOIN other USING (txnidx)\nGROUP BY 1\nORDER BY net_flow DESC"
+    },
+    {
+      "type": "chart",
+      "nodeId": "cash_chart",
+      "name": "Where cash came from and went",
+      "x": 1380,
+      "y": 420,
+      "hasPosition": true,
+      "sourceId": "cash_flow",
+      "chartType": "barX",
+      "xColumn": "net_flow",
+      "yColumn": "counter_account"
+    },
+    {
+      "type": "query",
+      "nodeId": "by_category",
+      "name": "Spending by category",
+      "x": 0,
+      "y": 840,
+      "hasPosition": true,
+      "sql": "SELECT split_part(account, ':', 2) AS category, round(sum(amount), 2) AS spent\nFROM postings\nWHERE account LIKE 'expenses:%'\nGROUP BY 1\nORDER BY spent DESC"
+    },
+    {
+      "type": "chart",
+      "nodeId": "category_chart",
+      "name": "Spending mix",
+      "x": 460,
+      "y": 840,
+      "hasPosition": true,
+      "sourceId": "by_category",
+      "chartType": "donut",
+      "xColumn": "category",
+      "yColumn": "spent"
+    },
+    {
+      "type": "query",
+      "nodeId": "budget_vs_actual",
+      "name": "Budget against actual",
+      "x": 920,
+      "y": 840,
+      "hasPosition": true,
+      "sql": "WITH months AS (SELECT count(DISTINCT date_trunc('month', date)) AS n FROM postings),\nactual AS (\n  SELECT account, sum(amount) AS spent FROM postings WHERE account LIKE 'expenses:%' GROUP BY 1\n)\nSELECT account,\n       monthly AS budget,\n       round(coalesce(spent, 0) / n, 2) AS monthly_average,\n       round(monthly - coalesce(spent, 0) / n, 2) AS left_over\nFROM budget LEFT JOIN actual USING (account) CROSS JOIN months\nORDER BY left_over"
+    },
+    {
+      "type": "query",
+      "nodeId": "register",
+      "name": "Checking register",
+      "x": 1380,
+      "y": 840,
+      "hasPosition": true,
+      "sql": "SELECT date, description, amount,\n       round(sum(amount) OVER (ORDER BY date, txnidx ROWS UNBOUNDED PRECEDING), 2) AS balance\nFROM postings\nWHERE account = 'assets:bank:checking'\nORDER BY date DESC, txnidx DESC"
+    },
+    {
+      "type": "query",
+      "nodeId": "investments",
+      "name": "Investments",
+      "x": 0,
+      "y": 1260,
+      "hasPosition": true,
+      "sql": "WITH held AS (\n  SELECT commodity, sum(amount) AS units FROM postings WHERE account LIKE 'assets:broker%' GROUP BY 1\n),\npaid AS (\n  SELECT sum(amount) AS cost FROM postings WHERE account LIKE 'equity:conversion%' AND commodity = 'USD'\n)\nSELECT commodity, units, cost,\n       round(units * arg_max(price, date), 2) AS value_usd,\n       round(units * arg_max(price, date) - cost, 2) AS gain\nFROM held JOIN prices USING (commodity) CROSS JOIN paid\nGROUP BY commodity, units, cost"
+    },
+    {
+      "type": "test",
+      "nodeId": "check_balanced",
+      "name": "Every transaction balances",
+      "x": 460,
+      "y": 1260,
+      "hasPosition": true,
+      "sql": "SELECT txnidx, commodity, sum(amount) AS off_by\nFROM postings\nGROUP BY 1, 2\nHAVING abs(sum(amount)) > 0.005"
+    },
+    {
+      "type": "test",
+      "nodeId": "check_assertions",
+      "name": "Balance assertions hold",
+      "x": 920,
+      "y": 1260,
+      "hasPosition": true,
+      "sql": "SELECT a.date, a.account, a.balance, round(sum(p.amount), 2) AS actual\nFROM assertions a\nLEFT JOIN postings p ON p.account = a.account AND p.commodity = a.commodity AND p.date <= a.date\nGROUP BY a.date, a.account, a.balance\nHAVING abs(a.balance - coalesce(sum(p.amount), 0)) > 0.005"
+    },
+    {
+      "type": "test",
+      "nodeId": "check_accounts",
+      "name": "Accounts have a known type",
+      "x": 1380,
+      "y": 1260,
+      "hasPosition": true,
+      "sql": "SELECT DISTINCT account FROM postings\nWHERE split_part(account, ':', 1) NOT IN ('assets', 'liabilities', 'equity', 'income', 'expenses')"
+    }
+  ]
+}

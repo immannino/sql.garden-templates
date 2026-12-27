@@ -9,6 +9,7 @@ In sql.garden 0.5.0 or later, choose **File → Open Sample… → Community**. 
 | [Subscription metrics](templates/subscription-metrics) | Recurring revenue, churn and plan mix |
 | [Running log](templates/running-log) | Weekly distance, pace and longest runs |
 | [Window functions](templates/window-functions) | Three checked exercises |
+| [Plain text accounting](templates/plain-text-accounting) | Financial statements and a budget from hledger-style books |
 
 ## Adding yours
 
