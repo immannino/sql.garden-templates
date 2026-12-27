@@ -188,5 +188,16 @@
       "hasPosition": true,
       "sql": "SELECT DISTINCT account FROM postings\nWHERE split_part(account, ':', 1) NOT IN ('assets', 'liabilities', 'equity', 'income', 'expenses')"
     }
+  ],
+  "explore": [
+    {
+      "name": "Dashboard",
+      "dashboard": true,
+      "rows": [
+        ["balance_sheet", "net_worth_chart"],
+        ["income_statement", "net_chart"],
+        ["category_chart", "budget_vs_actual"]
+      ]
+    }
   ]
 }
