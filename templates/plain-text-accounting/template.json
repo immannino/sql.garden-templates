@@ -1,0 +1,12 @@
+{
+  "version": 1,
+  "title": "Plain text accounting",
+  "description": "Balance sheet, income statement, cash flow and budget from hledger-style books.",
+  "tags": [
+    "finance",
+    "accounting",
+    "hledger"
+  ],
+  "author": "sql.garden",
+  "license": "CC0-1.0"
+}
